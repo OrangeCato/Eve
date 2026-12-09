@@ -4,4 +4,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: "/Eve/",
   plugins: [react()],
+  worker: {
+    format: "es",
+  },
 })
