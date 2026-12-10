@@ -8,12 +8,12 @@
   },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "vite build && cp src/content/content.js dist/content.js",
+    "build": "node scripts/prepare-runtime.mjs && vite build && cp src/content/content.js dist/content.js",
     "dev": "vite"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Alessandra Zamora",
+  "license": "GPL-3.0-only",
   "type": "module",
   "private": true,
   "dependencies": {
