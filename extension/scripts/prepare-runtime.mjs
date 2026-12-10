@@ -5,8 +5,8 @@ const files = [
   "dist/transformers.web.js",
 ];
 
-const original =
-  '`https://cdn.jsdelivr.net/npm/@huggingface/transformers@${env.version}/dist/`';
+const pattern =
+  /`https:\/\/cdn\.jsdelivr\.net\/npm\/@huggingface\/transformers@\$\{[^}]+\}\/dist\/`/g;
 
 const replacement =
   'globalThis.chrome.runtime.getURL("tts-runtime/")';
@@ -24,16 +24,16 @@ for (const path of files) {
     continue;
   }
 
-  if (!source.includes(original)) {
-    throw new Error(
-      "Unexpected runtime configuration in " + path
-    );
-  }
-
-  const patched = source.replaceAll(
-    original,
+  const patched = source.replace(
+    pattern,
     replacement
   );
+
+  if (patched.includes("cdn.jsdelivr.net")) {
+    throw new Error(
+      "Unresolved CDN reference in " + path
+    );
+  }
 
   writeFileSync(file, patched);
 
