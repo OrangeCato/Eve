@@ -1,5 +1,5 @@
 
-const COMMAND_WINDOW = 12000;
+export const COMMAND_WINDOW = 30000;
 
 const FAREWELLS = new Set([
   "thanks eve",

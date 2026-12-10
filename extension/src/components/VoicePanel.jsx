@@ -6,19 +6,29 @@ import {
 } from "react";
 
 import {
+    loadLocalVoice,
+    speakLocal,
+  } from "../voice/synthesis.js";
+
+import {
   checkLocalSpeech,
   installLocalSpeech,
   ensureMicrophone,
+  createMicrophone,
   startLocalRecognition,
 } from "../voice/recognition.js";
 
 import {
-  WakeWord,
-} from "../voice/wake-word.js";
+    WakeWord,
+    COMMAND_WINDOW,
+  } from "../voice/wake-word.js";
+
+import {
+    executeVoiceCommand,
+  } from "../intelligence/intent-router.js";
 
 import {
   parseCommand,
-  executeCommand,
 } from "../engine/commands.js";
 
 
@@ -140,6 +150,28 @@ export default function VoicePanel() {
   const [availability, setAvailability] =
     useState("checking");
 
+    const [speechEnabled, setSpeechEnabled] =
+    useState(() => {
+      return localStorage.getItem(
+        "eve.spokenResponses"
+      ) !== "false";
+    });
+  
+  const speechReadyRef = useRef(false);
+  
+  const [speechStatus, setSpeechStatus] =
+    useState("off");
+  
+  const [speechProgress, setSpeechProgress] =
+    useState(null);
+
+    useEffect(() => {
+        localStorage.setItem(
+          "eve.spokenResponses",
+          String(speechEnabled)
+        );
+      }, [speechEnabled]);
+
   const [status, setStatus] =
     useState("off");
 
@@ -202,162 +234,140 @@ export default function VoicePanel() {
     setLastCommand("");
   }
 
-  function scheduleStandby(signal) {
-    clearTimeout(wakeTimer.current);
   
-    wakeTimer.current = setTimeout(() => {
-      if (!signal.aborted) {
-        wakeRef.current.reset();
-  
-        setAwake(false);
-        setMessage('Say "Hey Eve".');
-      }
-    }, 12000);
+async function prepareSpeech({
+  signal,
+  playTest = false,
+} = {}) {
+  if (signal?.aborted) return false;
+
+  if (!speechReadyRef.current) {
+    setSpeechStatus("loading");
+    setSpeechProgress(null);
   }
 
-  async function enableVoice() {
-    if (
-      controllerRef.current ||
-      availability !== "available"
-    ) {
-      return;
+  try {
+    await loadLocalVoice(event => {
+      if (signal?.aborted) return;
+
+      if (
+        event.status === "progress" &&
+        typeof event.progress === "number" &&
+        event.file?.endsWith(".onnx")
+      ) {
+        setSpeechProgress(
+          Math.min(
+            100,
+            Math.max(
+              0,
+              Math.round(event.progress)
+            )
+          )
+        );
+      }
+    });
+
+    signal?.throwIfAborted();
+
+    setSpeechProgress(null);
+
+    if (playTest) {
+      setSpeechStatus("testing");
+
+      await speakLocal(
+        "Hello. I'm Eve. My voice is ready.",
+        { signal }
+      );
     }
 
-    setError("");
-    setLastCommand("");
-    setMessage("");
-    setStatus("starting");
+    signal?.throwIfAborted();
 
-    const controller =
-      new AbortController();
+    speechReadyRef.current = true;
 
-    controllerRef.current = controller;
+    setSpeechStatus("ready");
 
-    const signal = controller.signal;
+    console.info("[EVE TTS] Voice model ready");
 
-    let executing = false;
-    let conversationVersion = 0;
+    return true;
 
-    function fail(message) {
-      if (signal.aborted) return;
+  } catch (error) {
+    if (signal?.aborted) {
+      setSpeechStatus(
+        speechReadyRef.current ? "ready" : "off"
+      );
 
-      stopListening();
-      setError(message);
+      return false;
     }
-    
-    async function handleTranscript(transcript) {
-      if (signal.aborted) return;
-    
-      const event =
-        wakeRef.current.consume(transcript);
-    
-      if (!event) return;
-    
-      // Thanks Eve: end conversation.
-    
-      if (event.type === "sleep") {
-        conversationVersion++;
-    
-        clearTimeout(wakeTimer.current);
-    
-        wakeRef.current.reset();
-    
-        setAwake(false);
-        setError("");
-        setLastCommand("");
-    
-        setMessage('Say "Hey Eve".');
-    
-        return;
-      }
-    
-      // Hey Eve: wake up.
-    
-      if (event.type === "wake") {
-        setAwake(true);
-        setMessage("I'm listening.");
-    
-        scheduleStandby(signal);
-    
-        return;
-      }
-    
-      const command = parseCommand(event.text);
-    
-      // Completely disable microphone.
-    
-      if (command.type === "stop-listening") {
-        conversationVersion++;
-    
-        stopListening();
-    
-        return;
-      }
-    
-      if (executing) return;
-    
-      setAwake(true);
-    
-      scheduleStandby(signal);
-    
-      setLastCommand(event.text);
-      setError("");
-    
-      if (command.type === "unknown") {
-        setMessage("Command not recognized.");
-        return;
-      }
-    
-      executing = true;
-    
-      const commandVersion =
-        conversationVersion;
-    
-      setMessage("Executing command...");
-    
-      try {
-        const result =
-          await executeCommand(command);
-    
-        if (
-          !signal.aborted &&
-          commandVersion === conversationVersion &&
-          wakeRef.current.isAwake()
-        ) {
-          wakeRef.current.renew();
-    
-          scheduleStandby(signal);
-    
-          setMessage(result);
-        }
-    
-      } catch (error) {
-        if (
-          !signal.aborted &&
-          commandVersion === conversationVersion &&
-          wakeRef.current.isAwake()
-        ) {
-          setError(error.message);
-          setMessage("Action unavailable.");
-        }
-    
-      } finally {
-        executing = false;
-      }
-    }
-    
+
+    speechReadyRef.current = false;
+
+    setSpeechStatus("error");
+
+    setError(
+      "Voice output: " + error.message
+    );
+
+    console.error(
+      "[EVE TTS] Initialization failed:",
+      error
+    );
+
+    return false;
+  }
+}
+
+
+async function enableVoice() {
+  if (
+    controllerRef.current ||
+    availability !== "available"
+  ) {
+    return;
+  }
+
+  setError("");
+  setLastCommand("");
+  setMessage("");
+  setStatus("starting");
+
+  const controller = new AbortController();
+
+  controllerRef.current = controller;
+
+  const signal = controller.signal;
+
+  let executing = false;
+  let speaking = false;
+  let conversationVersion = 0;
+
+  let audioTrack = null;
+  let stopRecognition = null;
+  let turnController = null;
+
+
+  // SESSION FAILURE
+
+  function fail(message) {
+    if (signal.aborted) return;
+
+    stopListening();
+
+    setError(message);
+  }
+
+
+  // RECOGNITION LIFECYCLE
+
+  async function startListening() {
+    if (signal.aborted) return;
+
     try {
-      await ensureMicrophone(signal);
-
-      signal.throwIfAborted();
-
-      setMessage('Say "Hey Eve".');
-
-      startLocalRecognition({
+      const stop = await startLocalRecognition({
         signal,
+        audioTrack,
 
         onStatus: next => {
-          if (!signal.aborted) {
+          if (!signal.aborted && !speaking) {
             setStatus(next);
           }
         },
@@ -366,15 +376,398 @@ export default function VoicePanel() {
         onError: fail,
       });
 
+      if (signal.aborted) {
+        stop?.();
+        return;
+      }
+
+      stopRecognition = stop;
+
     } catch (error) {
       if (!signal.aborted) {
-        fail(
-          error.message ||
-          "Voice initialization failed."
-        );
+        fail(error.message);
       }
     }
   }
+
+
+  // SPOKEN FEEDBACK
+
+  async function speakReply(text) {
+    if (
+      !speechEnabled ||
+      signal.aborted ||
+      speaking
+    ) {
+      return;
+    }
+
+    speaking = true;
+
+    clearTimeout(wakeTimer.current);
+
+    console.info(
+      "[EVE TTS] Reply requested:",
+      JSON.stringify({
+        enabled: speechEnabled,
+        ready: speechReadyRef.current,
+        aborted: signal.aborted,
+      })
+    );
+
+    try {
+      // Prevent recognition of E.V.E.'s own voice.
+
+      stopRecognition?.();
+      stopRecognition = null;
+
+      if (audioTrack) {
+        audioTrack.enabled = false;
+      }
+
+      setStatus("speaking");
+
+      // Recover if the voice model is not ready.
+
+      if (!speechReadyRef.current) {
+        console.info(
+          "[EVE TTS] Preparing voice model"
+        );
+
+        const ready = await prepareSpeech({
+          signal,
+          playTest: false,
+        });
+
+        if (!ready || signal.aborted) {
+          return;
+        }
+      }
+
+      signal.throwIfAborted();
+
+      console.info(
+        "[EVE TTS] Generating speech"
+      );
+
+      await speakLocal(text, { signal });
+
+      console.info(
+        "[EVE TTS] Speech completed"
+      );
+
+    } catch (error) {
+      if (!signal.aborted) {
+        setError(
+          "Voice output: " + error.message
+        );
+
+        console.error(
+          "[EVE TTS] Speech failed:",
+          error
+        );
+      }
+
+    } finally {
+      if (!signal.aborted) {
+        // Allow speaker audio to settle.
+
+        await new Promise(
+          resolve => setTimeout(resolve, 300)
+        );
+      }
+
+      speaking = false;
+
+      if (!signal.aborted) {
+        if (audioTrack) {
+          audioTrack.enabled = true;
+        }
+
+        setStatus("reconnecting");
+
+        await startListening();
+      }
+    }
+  }
+
+
+  // AUTOMATIC STANDBY
+
+  function scheduleStandby() {
+    clearTimeout(wakeTimer.current);
+
+    wakeTimer.current = setTimeout(() => {
+      if (
+        signal.aborted ||
+        executing ||
+        speaking
+      ) {
+        return;
+      }
+
+      void endConversation(
+        "Going back to standby."
+      );
+
+    }, COMMAND_WINDOW);
+  }
+
+  function renewConversation() {
+    wakeRef.current.renew();
+
+    setAwake(true);
+
+    scheduleStandby();
+  }
+
+
+  // END CONVERSATION
+
+  async function endConversation(reply) {
+    if (signal.aborted) return;
+
+    conversationVersion++;
+
+    const version = conversationVersion;
+
+    turnController?.abort();
+    turnController = null;
+
+    executing = true;
+
+    clearTimeout(wakeTimer.current);
+
+    wakeRef.current.reset();
+
+    setAwake(false);
+    setLastCommand("");
+    setMessage(reply);
+
+    try {
+      await speakReply(reply);
+
+    } finally {
+      if (
+        !signal.aborted &&
+        version === conversationVersion
+      ) {
+        executing = false;
+
+        setMessage('Say "Hey Eve".');
+      }
+    }
+  }
+
+
+  // PROCESS SPOKEN INSTRUCTIONS
+
+  async function handleTranscript(transcript) {
+    if (signal.aborted || speaking) return;
+
+    const event =
+      wakeRef.current.consume(transcript);
+
+    if (!event) return;
+
+
+    // THANKS EVE
+
+    if (event.type === "sleep") {
+      setError("");
+
+      await endConversation(
+        "You're welcome."
+      );
+
+      return;
+    }
+
+
+    // HEY EVE
+
+    if (event.type === "wake") {
+      if (executing) return;
+
+      executing = true;
+
+      const version = ++conversationVersion;
+
+      clearTimeout(wakeTimer.current);
+
+      wakeRef.current.renew();
+
+      setAwake(true);
+      setError("");
+      setMessage("Yes? I'm listening.");
+
+      try {
+        await speakReply(
+          "Yes? I'm listening."
+        );
+
+      } finally {
+        if (
+          !signal.aborted &&
+          version === conversationVersion
+        ) {
+          executing = false;
+
+          renewConversation();
+        }
+      }
+
+      return;
+    }
+
+
+    // STOP LISTENING
+
+    const command =
+      parseCommand(event.text);
+
+    if (command.type === "stop-listening") {
+      conversationVersion++;
+
+      turnController?.abort();
+
+      stopListening();
+
+      return;
+    }
+
+
+    // IGNORE OVERLAPPING COMMANDS
+
+    if (executing) return;
+
+    executing = true;
+
+    clearTimeout(wakeTimer.current);
+
+    wakeRef.current.renew();
+
+    setAwake(true);
+    setLastCommand(event.text);
+    setError("");
+
+    const version = ++conversationVersion;
+
+    const turn = new AbortController();
+
+    turnController = turn;
+
+    const commandSignal = AbortSignal.any([
+      signal,
+      turn.signal,
+    ]);
+
+    const canExecute = () =>
+      !commandSignal.aborted &&
+      version === conversationVersion;
+
+    setMessage(
+      "Understanding your request..."
+    );
+
+    try {
+      const result =
+        await executeVoiceCommand(
+          event.text,
+          {
+            signal: commandSignal,
+            canExecute,
+          }
+        );
+
+      if (!canExecute()) return;
+
+      const reply =
+        typeof result === "string" &&
+        result.trim()
+          ? result
+          : "I received your request.";
+
+      setMessage(reply);
+
+      console.info(
+        "[EVE TTS] Command response requested"
+      );
+
+      await speakReply(reply);
+
+    } catch (error) {
+      if (canExecute()) {
+        const reply =
+          "Sorry, I couldn't complete that request.";
+
+        setError(error.message);
+        setMessage(reply);
+
+        await speakReply(reply);
+      }
+
+    } finally {
+      if (turnController === turn) {
+        turnController = null;
+      }
+
+      if (canExecute()) {
+        executing = false;
+
+        renewConversation();
+      }
+    }
+  }
+
+
+  // INITIALIZE LOCAL VOICE
+
+  try {
+    await ensureMicrophone(signal);
+
+    signal.throwIfAborted();
+
+    if (speechEnabled) {
+      setMessage(
+        "Preparing E.V.E.'s voice..."
+      );
+
+      const ready = await prepareSpeech({
+        signal,
+        playTest: true,
+      });
+
+      signal.throwIfAborted();
+
+      console.info(
+        "[EVE TTS] Initialization result:",
+        ready
+      );
+    }
+
+    signal.throwIfAborted();
+
+    setMessage("Starting microphone...");
+
+    audioTrack =
+      await createMicrophone(signal);
+
+    signal.throwIfAborted();
+
+    setMessage('Say "Hey Eve".');
+
+    await startListening();
+
+  } catch (error) {
+    if (!signal.aborted) {
+      fail(
+        error.message ||
+        "Voice initialization failed."
+      );
+    }
+  }
+}
 
   useEffect(() => {
     checkAvailability();
@@ -436,12 +829,13 @@ export default function VoicePanel() {
   const enabled =
     status !== "off";
 
-  const labels = {
-    off: "Off",
-    starting: "Starting",
-    listening: "Listening",
-    reconnecting: "Reconnecting",
-  };
+    const labels = {
+        off: "Off",
+        starting: "Starting",
+        listening: "Listening",
+        reconnecting: "Reconnecting",
+        speaking: "Speaking",
+      };
 
   const needsDownload =
     availability === "downloadable";
@@ -546,7 +940,8 @@ export default function VoicePanel() {
                 className={
                   "voice-wave " +
                   (
-                    status === "listening" && awake
+                    (status === "listening" && awake) ||
+                        status === "speaking"
                         ? "active"
                         : ""
                   )
@@ -569,7 +964,7 @@ export default function VoicePanel() {
 
               <p role="status">
                 {status === "starting"
-                  ? "Requesting microphone access..."
+                  ? message || "Preparing voice control..."
                   : status === "reconnecting"
                     ? "Resuming recognition..."
                     : message || 'Say "Hey Eve".'}
@@ -599,6 +994,13 @@ export default function VoicePanel() {
             className={
               enabled ? "" : "primary"
             }
+            disabled={
+                !enabled &&
+                (
+                  speechStatus === "loading" ||
+                  speechStatus === "testing"
+                )
+              }
             onClick={
               enabled
                 ? stopListening
@@ -611,6 +1013,124 @@ export default function VoicePanel() {
                 ? "Disable voice"
                 : "Enable voice"}
           </button>
+
+
+
+<div className="speech-output">
+
+  <div className="speech-setting-row">
+
+    <strong>Spoken responses</strong>
+
+    <button
+      type="button"
+      role="switch"
+      aria-label="Spoken responses"
+      aria-checked={speechEnabled}
+      className={
+        "eve-switch " +
+        (speechEnabled ? "is-on" : "")
+      }
+      disabled={
+        enabled ||
+        speechStatus === "loading" ||
+        speechStatus === "testing"
+      }
+      onClick={() =>
+        setSpeechEnabled(previous => !previous)
+      }
+    >
+      <span />
+    </button>
+
+  </div>
+
+  {!speechEnabled && (
+    <p className="speech-caption">
+      Text feedback only.
+    </p>
+  )}
+
+  {speechEnabled &&
+    speechStatus === "off" && (
+      <p className="speech-caption">
+        Automatically prepares when voice is enabled.
+      </p>
+  )}
+
+  {speechEnabled &&
+    speechStatus === "loading" && (
+      <>
+
+        <div
+          className="model-progress"
+          role="progressbar"
+          aria-label="Preparing local voice model"
+          aria-valuenow={
+            speechProgress ?? undefined
+          }
+        >
+          <div
+            className="model-progress-fill"
+            style={
+              speechProgress == null
+                ? {}
+                : {
+                    width: speechProgress + "%",
+                    left: 0,
+                    animation: "none",
+                  }
+            }
+          />
+        </div>
+
+        <p className="speech-caption">
+          {speechProgress == null
+            ? "Preparing Kokoro..."
+            : `Downloading model: ${speechProgress}%`}
+        </p>
+
+      </>
+  )}
+
+  {speechEnabled &&
+    speechStatus === "testing" && (
+      <p className="speech-caption">
+        Testing local voice...
+      </p>
+  )}
+
+  {speechEnabled &&
+    speechStatus === "ready" && (
+      <p className="speech-caption">
+        Local voice model ready.
+      </p>
+  )}
+
+  {speechEnabled &&
+    speechStatus === "error" && (
+      <p className="speech-caption">
+        Voice output unavailable.
+        Text feedback is still supported.
+      </p>
+  )}
+
+  {speechEnabled && !enabled && (
+    <button
+      disabled={
+        speechStatus === "loading" ||
+        speechStatus === "testing"
+      }
+      onClick={() =>
+        prepareSpeech({ playTest: true })
+      }
+    >
+      Test voice
+    </button>
+  )}
+
+</div>
+
 
           <details className="voice-guide">
             <summary>
@@ -628,6 +1148,17 @@ export default function VoicePanel() {
                 ["Search Wikipedia for X", "Search Wikipedia"],
                 ["Search GitHub for X", "Search GitHub"],
                 ["Search Reddit for X", "Search Reddit"],
+
+                ["Search for X", "Search within the current website"],
+                ["Google X", "Search Google explicitly"],
+                ["Play X", "Find music or videos"],
+                ["Play the second one", "Open a numbered YouTube result"],
+                ["Pause", "Pause current media"],
+                ["Resume", "Resume current media"],
+                ["Volume up", "Increase media volume"],
+                ["Volume down", "Decrease media volume"],
+                ["Mute video", "Mute current media"],
+                ["Unmute video", "Unmute current media"],
 
                 ["Go to X", "Switch to a website or open it"],
                 ["Open X", "Reuse an existing tab when possible"],

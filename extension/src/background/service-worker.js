@@ -8,6 +8,10 @@ import {
 } from "./tabs.js";
 
 import {
+  executeContextAction,
+} from "./context-actions.js";
+
+import {
   executeBrowserCommand,
 } from "./browser-commands.js";
 
@@ -126,6 +130,12 @@ async function handleMessage(message) {
   const payload = message.payload || {};
 
   switch (action) {
+
+    case "EVE_CONTEXT_ACTION":
+      return executeContextAction(
+        tab,
+        payload
+      );
 
     case "EVE_BROWSER_COMMAND":
       return executeBrowserCommand(

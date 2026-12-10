@@ -55,6 +55,51 @@ async function requestMicrophone() {
   );
 }
 
+export async function createMicrophone(signal) {
+    signal.throwIfAborted();
+  
+    const stream =
+      await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1,
+        },
+        video: false,
+      });
+  
+    const release = () => {
+      stream.getTracks().forEach(
+        track => track.stop()
+      );
+    };
+  
+    if (signal.aborted) {
+      release();
+      signal.throwIfAborted();
+    }
+  
+    signal.addEventListener(
+      "abort",
+      release,
+      { once: true }
+    );
+  
+    const track = stream.getAudioTracks()[0];
+  
+    console.debug("[EVE] Microphone settings", {
+      echoCancellation:
+        track.getSettings().echoCancellation,
+      noiseSuppression:
+        track.getSettings().noiseSuppression,
+      autoGainControl:
+        track.getSettings().autoGainControl,
+    });
+  
+    return track;
+  }
+
 export async function ensureMicrophone(signal) {
   signal.throwIfAborted();
 
@@ -162,6 +207,7 @@ export async function ensureMicrophone(signal) {
 
 export function startLocalRecognition({
   signal,
+  audioTrack,
   onTranscript,
   onStatus,
   onError,
@@ -229,7 +275,7 @@ export function startLocalRecognition({
     if (stopped || signal.aborted) return;
 
     try {
-      recognition.start();
+      recognition.start(audioTrack);
     } catch (error) {
       fail(error.message);
     }
