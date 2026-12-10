@@ -1,0 +1,794 @@
+
+:root {
+  font-family:
+    Inter, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+
+  color: #111111;
+  background: #ffffff;
+
+  font-synthesis: none;
+  color-scheme: light;
+
+  --cream: #ffffff;
+  --white: #ffffff;
+  --sage: #f5f5f5;
+  --green: #111111;
+  --peach: #eeeeee;
+  --muted: #737373;
+  --border: #e5e5e5;
+  --blue: #4874f5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 240px;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: #111111;
+
+  transition: background 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  background: #f2f2f2;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 3px;
+}
+
+button.primary {
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #333333;
+}
+
+/* Layout */
+
+.eve-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  max-width: 480px;
+  margin: auto;
+  padding: 22px;
+}
+
+.eve-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eve-header h1 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -.08em;
+}
+
+.info-button {
+  width: 28px;
+  height: 28px;
+
+  border-radius: 50%;
+  padding: 0;
+
+  color: var(--muted);
+}
+
+/* Mascot */
+
+.eve-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+
+  text-align: center;
+  padding: 12px 0 18px;
+}
+
+.eve-mascot {
+  width: 110px;
+  height: 92px;
+}
+
+.mascot-body {
+  animation: breathe 4s ease-in-out infinite;
+}
+
+.mascot-eyes {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: blink 6s infinite;
+}
+
+.eve-welcome h2 {
+  font-size: 19px;
+  font-weight: 550;
+  letter-spacing: -.035em;
+}
+
+.eve-welcome p,
+.eve-card p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+/* Sections */
+
+.eve-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  padding: 18px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+}
+
+.eve-card h2 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+
+.permission-heading,
+.camera-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.permission-heading span,
+.camera-state {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* Camera */
+
+.camera-preview {
+  position: relative;
+  overflow: hidden;
+
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
+  background: #f4f4f4;
+}
+
+.camera-preview video {
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  object-fit: fill;
+  transform: scaleX(-1);
+  visibility: hidden;
+}
+
+.camera-preview.enabled video {
+  visibility: visible;
+}
+
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+
+  padding: 18px;
+  color: #888888;
+
+  font-size: 12px;
+  text-align: center;
+}
+
+.hand-overlay {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  pointer-events: none;
+}
+
+/* Live diagnostics */
+
+.motion-diagnostics {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.diagnostic-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+
+  font-size: 12px;
+}
+
+.diagnostic-row span {
+  color: var(--muted);
+}
+
+.diagnostic-row strong {
+  color: #111111;
+  font-weight: 550;
+  text-transform: capitalize;
+  text-align: right;
+}
+
+.openness-track {
+  height: 4px;
+  border-radius: 10px;
+
+  background: #eeeeee;
+  overflow: hidden;
+}
+
+.openness-track > div {
+  height: 100%;
+  border-radius: 10px;
+  background: #111111;
+
+  transition: width 80ms linear;
+}
+
+.finger-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.finger-metric .openness-track {
+  height: 3px;
+}
+
+/* Instructions */
+
+details.eve-card summary {
+  cursor: pointer;
+
+  font-size: 13px;
+  font-weight: 550;
+}
+
+details.eve-card[open] .gesture-guide {
+  margin-top: 8px;
+}
+
+.gesture-guide {
+  display: flex;
+  flex-direction: column;
+}
+
+.gesture-guide-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+
+  padding: 12px 0;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.gesture-guide-row:last-child {
+  border-bottom: 0;
+}
+
+.gesture-guide-row strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gesture-guide-row span {
+  color: var(--muted);
+
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+/* Error messages */
+
+.eve-error {
+  padding: 12px 14px;
+  border: 1px solid #bbbbbb;
+  border-left: 3px solid #111111;
+  border-radius: 6px;
+
+  background: #f6f6f6;
+  color: #333333;
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+footer {
+  padding: 8px 0;
+
+  text-align: center;
+  font-size: 10px;
+  color: #888888;
+}
+
+/* Animations */
+
+@keyframes breathe {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes blink {
+  0%, 46%, 50%, 100% {
+    transform: scaleY(1);
+  }
+
+  48% {
+    transform: scaleY(.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* Header */
+
+.eve-header h1 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -.045em;
+}
+
+.info-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 28px;
+  height: 28px;
+  padding: 0;
+
+  border: 1px solid #dddddd;
+  border-radius: 50%;
+
+  background: #ffffff;
+  color: #111111;
+
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.info-button.is-open {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+.info-button.is-open:hover {
+  background: #333333;
+}
+
+/* Information menu */
+
+.eve-info-menu {
+  display: flex;
+  flex-direction: column;
+
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+
+  background: #ffffff;
+  overflow: hidden;
+
+  animation: menu-appear 150ms ease-out;
+}
+
+.menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  width: 100%;
+  padding: 14px 16px;
+
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #eeeeee;
+
+  background: #ffffff;
+  color: #111111;
+
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.menu-button:last-child {
+  border-bottom: 0;
+}
+
+.menu-button:hover {
+  background: #f5f5f5;
+}
+
+.menu-button[aria-expanded="true"] {
+  background: #f5f5f5;
+  font-weight: 600;
+}
+
+.menu-button:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: -3px;
+}
+
+.menu-indicator {
+  color: #737373;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* Expanded menu content */
+
+.menu-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding: 14px 16px;
+
+  background: #fafafa;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.menu-content:last-child {
+  border-bottom: 0;
+}
+
+.menu-content p {
+  color: #666666;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.menu-content button {
+  width: 100%;
+}
+
+.menu-content .gesture-guide {
+  padding: 0;
+}
+
+.menu-content .gesture-guide-row {
+  padding: 11px 0;
+}
+
+.menu-content .gesture-guide-row:first-child {
+  padding-top: 0;
+}
+
+.menu-content .gesture-guide-row:last-child {
+  padding-bottom: 0;
+}
+
+.version-label {
+  display: block;
+
+  padding-top: 10px;
+  border-top: 1px solid #e5e5e5;
+
+  color: #737373;
+  font-size: 11px;
+}
+
+/* Collapsible tracking diagnostics */
+
+.tracking-details {
+  border-top: 1px solid #eeeeee;
+  padding-top: 12px;
+}
+
+.tracking-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: #737373;
+  font-weight: 500;
+}
+
+.tracking-details summary:hover {
+  color: #111111;
+}
+
+.tracking-details[open] .motion-diagnostics {
+  margin-top: 16px;
+}
+
+/* Animation */
+
+@keyframes menu-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eve-info-menu {
+    animation: none;
+  }
+}
+
+
+/* Voice control */
+
+.voice-card {
+  gap: 14px;
+}
+
+.voice-activity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  min-height: 120px;
+  padding: 18px;
+
+  background: #f5f5f5;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+
+  text-align: center;
+}
+
+.voice-activity p {
+  color: #111111;
+  font-size: 13px;
+}
+
+.voice-local {
+  color: #737373;
+  font-size: 11px;
+}
+
+.voice-wave {
+  height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.voice-wave span {
+  width: 3px;
+  height: 6px;
+
+  border-radius: 4px;
+  background: var(--blue, #4874f5);
+}
+
+.voice-wave.active span {
+  animation: voice-wave
+    1.2s ease-in-out infinite;
+}
+
+.voice-transcript {
+  padding: 12px;
+  background: #f5f5f5;
+  border-radius: 8px;
+}
+
+.voice-transcript > span {
+  display: block;
+
+  margin-bottom: 5px;
+
+  font-size: 11px;
+  color: #737373;
+}
+
+.voice-transcript p {
+  color: #111111;
+  font-size: 13px;
+}
+
+.voice-guide {
+  border-top: 1px solid #e5e5e5;
+  padding-top: 12px;
+}
+
+.voice-guide summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: #737373;
+}
+
+.voice-guide[open] .gesture-guide {
+  margin-top: 10px;
+}
+
+@keyframes voice-wave {
+  0%, 100% {
+    height: 6px;
+  }
+
+  50% {
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-wave.active span {
+    animation: none;
+    height: 15px;
+  }
+}
+
+.voice-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin-top: 12px;
+  padding: 12px;
+
+  background: #f5f5f5;
+  border-radius: 8px;
+}
+
+.voice-settings p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #737373;
+}
+
+.speech-output {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e5e5;
+}
+
+
+/* Spoken response settings */
+
+.speech-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.speech-setting-row strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.speech-caption {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #737373;
+}
+
+.eve-switch {
+  position: relative;
+
+  width: 36px !important;
+  min-width: 36px;
+  height: 20px;
+  min-height: 20px;
+
+  padding: 0 !important;
+
+  background: #d4d4d4;
+  border: none;
+  border-radius: 20px;
+
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.eve-switch span {
+  position: absolute;
+
+  width: 16px;
+  height: 16px;
+
+  left: 2px;
+  top: 2px;
+
+  background: #ffffff;
+  border-radius: 50%;
+
+  transition: transform 0.2s ease;
+}
+
+.eve-switch.is-on {
+  background: #4874f5;
+}
+
+.eve-switch.is-on span {
+  transform: translateX(16px);
+}
+
+.eve-switch:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.eve-switch:focus-visible {
+  outline: 2px solid #4874f5;
+  outline-offset: 3px;
+}

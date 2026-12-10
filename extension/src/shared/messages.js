@@ -1,0 +1,21 @@
+export const MESSAGE = Object.freeze({
+    CONNECT: "EVE_CONNECT",
+    DISCONNECT: "EVE_DISCONNECT",
+  
+    PING: "EVE_PING",
+  
+    MOVE_CURSOR: "EVE_MOVE_CURSOR",
+    CLICK: "EVE_CLICK",
+    SCROLL: "EVE_SCROLL",
+  
+    NEXT_TAB: "EVE_NEXT_TAB",
+    PREVIOUS_TAB: "EVE_PREVIOUS_TAB",
+  
+    ZOOM_IN: "EVE_ZOOM_IN",
+    ZOOM_OUT: "EVE_ZOOM_OUT",
+  
+    GET_STATUS: "EVE_GET_STATUS",
+    EXECUTE: "EVE_EXECUTE",
+  
+    CANCEL: "EVE_CANCEL",
+  });

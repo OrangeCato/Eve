@@ -1,0 +1,30 @@
+{
+  "name": "extension",
+  "version": "1.0.0",
+  "description": "",
+  "main": "vite.config.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "node scripts/prepare-runtime.mjs && vite build && cp src/content/content.js dist/content.js",
+    "dev": "vite"
+  },
+  "keywords": [],
+  "author": "Alessandra Zamora",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1",
+    "@mediapipe/tasks-vision": "^0.10.32",
+    "kokoro-js": "1.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  }
+}
