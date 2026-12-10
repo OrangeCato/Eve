@@ -1,9 +1,10 @@
 
 {
   "manifest_version": 3,
-  "name": "E.V.E.",
-  "version": "0.3.0",
-  "description": "Navigate and interact with the web through hand gestures and voice.",
+  "name": "E.V.E. - Multimodal AI Browser Assistance",
+"version": "1.0.0",
+"version_name": "1.0 Beta",
+"description": "Navigate the web using hand gestures, voice commands and on-device AI. Free, local-first browser assistance.",
   "minimum_chrome_version": "116",
   "permissions": [
     "activeTab",
