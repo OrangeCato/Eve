@@ -7,6 +7,7 @@ import {
 
 import Mascot from "../components/Mascot";
 import MotionTrace from "../components/MotionTrace.jsx";
+import VoicePanel from "../components/VoicePanel.jsx";
 
 import {
   startCamera,
@@ -705,151 +706,103 @@ export default function App() {
         </div>
       )}
 
-      {/* LIVE TRACKING SUMMARY */}
 
-      {cameraStatus === "ready" && (
-        <section className="eve-card">
+{/* VOICE CONTROL */}
 
-          <div className="permission-heading">
-            <h2>Hand tracking</h2>
+<VoicePanel />
 
-            <span>
-              {hands.length
-                ? `${hands.length} detected`
-                : "No hand detected"}
-            </span>
-          </div>
+{/* ADVANCED DIAGNOSTICS */}
 
-          <div className="motion-diagnostics">
+{cameraStatus === "ready" && (
+  <details className="advanced-diagnostics">
 
-            <div className="diagnostic-row">
-              <span>Hand pose</span>
-              <strong>
-                {gesture.pose || "None"}
-              </strong>
-            </div>
+    <summary>Advanced diagnostics</summary>
 
-            <div className="diagnostic-row">
-              <span>Action</span>
-              <strong>
-                {gesture.gesture || "Standby"}
-              </strong>
-            </div>
+    <div className="motion-diagnostics">
 
-            <div className="diagnostic-row">
-              <span>Page controls</span>
+      {[
+        [
+          "Hand tracking",
+          hands.length
+            ? `${hands.length} detected`
+            : "No hand detected"
+        ],
+        [
+          "Hand pose",
+          gesture.pose || "None"
+        ],
+        [
+          "Action",
+          gesture.gesture || "Standby"
+        ],
+        [
+          "Page controls",
+          gesture.pageAvailable === false
+            ? "Unavailable"
+            : gesture.pageAvailable === true
+              ? "Available"
+              : "Standby"
+        ],
+        [
+          "Last palm swipe",
+          gesture.lastSwipe || "None"
+        ],
+        [
+          "Zoom mode",
+          gesture.zoomActive
+            ? "Active"
+            : "Inactive"
+        ],
+      ].map(([label, value]) => (
+        <div
+          className="diagnostic-row"
+          key={label}
+        >
+          <span>{label}</span>
+          <strong>{value}</strong>
+        </div>
+      ))}
 
-              <strong>
-                {gesture.pageAvailable === false
-                  ? "Unavailable"
-                  : gesture.pageAvailable === true
-                    ? "Available"
-                    : "Standby"}
-              </strong>
-            </div>
-
-          </div>
-
-          {/* DETAILED DIAGNOSTICS */}
-
-          <details className="tracking-details">
-            <summary>
-              Tracking diagnostics
-            </summary>
-
-            <div className="motion-diagnostics">
-
-              <div className="diagnostic-row">
-                <span>Last palm swipe</span>
-
-                <strong>
-                  {gesture.lastSwipe || "None"}
-                </strong>
-              </div>
-
-              {gesture.lastTabAction && (
-                <p>{gesture.lastTabAction}</p>
-              )}
-
-              <div className="diagnostic-row">
-                <span>Zoom mode</span>
-
-                <strong>
-                  {gesture.zoomActive
-                    ? "Active"
-                    : "Inactive"}
-                </strong>
-              </div>
-
-              <div className="diagnostic-row">
-                <span>Hand openness</span>
-
-                <strong>
-                  {gesture.openness == null
-                    ? "—"
-                    : Math.round(
-                        gesture.openness * 100
-                      ) + "%"}
-                </strong>
-              </div>
-
-              <div className="openness-track">
-                <div
-                  style={{
-                    width:
-                      (gesture.openness || 0) *
-                      100 + "%"
-                  }}
-                />
-              </div>
-
-              {[
-                ["Index", "#d9a628"],
-                ["Middle", "#ef945b"],
-                ["Ring", "#bd93f9"],
-                ["Pinky", "#658f70"],
-              ].map(([name, color], i) => {
-                const value =
-                  gesture.fingerOpenness?.[i];
-
-                return (
-                  <div
-                    className="finger-metric"
-                    key={name}
-                  >
-                    <div className="diagnostic-row">
-                      <span>{name}</span>
-
-                      <strong>
-                        {value == null
-                          ? "—"
-                          : Math.round(
-                              value * 100
-                            ) + "%"}
-                      </strong>
-                    </div>
-
-                    <div className="openness-track">
-                      <div
-                        style={{
-                          width:
-                            (value || 0) *
-                            100 + "%",
-
-                          background: color,
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-
-            </div>
-          </details>
-
-        </section>
+      {gesture.lastTabAction && (
+        <p>{gesture.lastTabAction}</p>
       )}
 
-    </main>
-  );
+      {[
+        ["Hand openness", gesture.openness, "#111111"],
+        ["Index", gesture.fingerOpenness?.[0], "#d9a628"],
+        ["Middle", gesture.fingerOpenness?.[1], "#ef945b"],
+        ["Ring", gesture.fingerOpenness?.[2], "#bd93f9"],
+        ["Pinky", gesture.fingerOpenness?.[3], "#658f70"],
+      ].map(([name, value, color]) => (
+        <div className="finger-metric" key={name}>
+
+          <div className="diagnostic-row">
+            <span>{name}</span>
+
+            <strong>
+              {value == null
+                ? "—"
+                : Math.round(value * 100) + "%"}
+            </strong>
+          </div>
+
+          <div className="openness-track">
+            <div
+              style={{
+                width: (value || 0) * 100 + "%",
+                background: color,
+              }}
+            />
+          </div>
+
+        </div>
+      ))}
+
+    </div>
+
+  </details>
+)}
+
+</main>
+);
 }

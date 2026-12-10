@@ -7,6 +7,10 @@ import {
   changeZoom,
 } from "./tabs.js";
 
+import {
+  executeBrowserCommand,
+} from "./browser-commands.js";
+
 async function sendToTab(tabId, type, payload = {}) {
   return chrome.tabs.sendMessage(
     tabId,
@@ -123,6 +127,12 @@ async function handleMessage(message) {
 
   switch (action) {
 
+    case "EVE_BROWSER_COMMAND":
+      return executeBrowserCommand(
+        tab,
+        payload
+      );
+
     // BROWSER-LEVEL ACTIONS
 
     case MESSAGE.NEXT_TAB:
@@ -156,6 +166,39 @@ async function handleMessage(message) {
 
       return { ok: true };
     }
+
+    
+    case "EVE_OPEN_URL": {
+      const url = new URL(
+        String(payload.url || "")
+      );
+    
+      if (
+        url.protocol !== "https:" ||
+        url.username ||
+        url.password
+      ) {
+        throw new Error(
+          "Unsupported website URL."
+        );
+      }
+    
+      await chrome.tabs.create({
+        windowId: tab.windowId,
+        url: url.href,
+        active: true,
+      });
+    
+      return { ok: true };
+    }
+    
+    case "EVE_RESET_ZOOM":
+      await chrome.tabs.setZoom(
+        tab.id,
+        1
+      );
+    
+      return { ok: true };    
 
     case "EVE_NEW_TAB":
       await chrome.tabs.create({

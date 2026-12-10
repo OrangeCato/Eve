@@ -10,6 +10,9 @@
     "scripting",
     "sidePanel"
   ],
+  "optional_permissions": [
+    "sessions"
+  ],
   "optional_host_permissions": [
     "https://*/*",
     "http://*/*"
